@@ -1,7 +1,7 @@
 # Clash / mihomo 配置模板（Sub-Store 调用版）
 # Template: clash4me
-# Version: v2026.11.27-1
-# Date: 修改于 2026/11/27
+# Version: v2026.12.01-1
+# Date: 修改于 2026/12/01
 
 sniffer:
   enable: true
@@ -62,6 +62,7 @@ proxy-groups:
     proxies:
       - 🇭🇰 香港大流量
       - 🇭🇰 香港节点
+      - 🚀 手动切换
       - 🇺🇲 美国节点
       - DIRECT
 
@@ -100,6 +101,7 @@ proxy-groups:
     proxies:
       - 🌐 国外通用
       - 🇭🇰 香港大流量
+      - 🚀 手动切换
       - 🇯🇵 日本节点
       - 🇺🇲 美国节点
       - DIRECT

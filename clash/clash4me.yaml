@@ -1,7 +1,7 @@
 # Clash / mihomo 配置模板（Sub-Store 调用版）
 # Template: clash4me
-# Version: v2026.12.01-1
-# Date: 修改于 2026/12/01
+# Version: v2026.12.03-1
+# Date: 修改于 2026/12/03
 
 sniffer:
   enable: true
@@ -56,7 +56,7 @@ proxy-groups:
       - 🇺🇲 美国节点
       - 🚀 手动切换
 
-  # 4. 大流量 / 网盘（在家默认走便宜的 HK-zouter-v4/v6，出门电信可一键切主力香港或美西）
+  # 4. 大流量 / 网盘（在家默认走便宜的 HK-bagevm-v4/v6，出门电信可一键切主力香港或美西）
   - name: 📦 大流量 / 网盘
     type: select
     proxies:
@@ -116,18 +116,18 @@ proxy-groups:
       - 🇯🇵 日本节点
 
   # === 自建区域组 ===
-  # 香港主力：手动选择（推荐选 Po0-HK-Clean 商宽专线），排除 Zouter（留给大流量组）与含 JP 的日本转发节点
+  # 香港主力：手动选择（推荐选 Po0-HK-Clean 商宽专线），排除 BageVM/Zouter（留给大流量组）与含 JP 的日本转发节点
   - name: 🇭🇰 香港节点
     include-all: true
     filter: (?i)港|HK|Hong\s?Kong
-    exclude-filter: (?i)BGP|NF|应急|Zouter|JP|日本|东京|大阪
+    exclude-filter: (?i)BGP|NF|应急|Zouter|BageVM|JP|日本|东京|大阪
     type: select
 
-  # 香港大流量（隐藏组）：精准收编 HK-zouter-v4 / HK-zouter-v6
+  # 香港大流量（隐藏组）：精准收编 HK-bagevm-v4 / HK-bagevm-v6（兼容 Zouter）
   - name: 🇭🇰 香港大流量
     hidden: true
     include-all: true
-    filter: (?i)(Zouter.*(港|HK|Hong\s?Kong)|(港|HK|Hong\s?Kong).*Zouter)
+    filter: (?i)((Zouter|BageVM).*(港|HK|Hong\s?Kong)|(港|HK|Hong\s?Kong).*(Zouter|BageVM))
     exclude-filter: (?i)BGP|NF|应急|JP|日本|东京|大阪
     type: url-test
     url: "https://www.gstatic.com/generate_204"

@@ -1,7 +1,7 @@
 # Clash / mihomo 配置模板（Sub-Store 调用版）
 # Template: clash4me
-# Version: v2026.12.03-1
-# Date: 修改于 2026/12/03
+# Version: v2026.12.06-1
+# Date: 修改于 2026/12/06
 
 sniffer:
   enable: true
@@ -22,772 +22,555 @@ sniffer:
     - '+.uhdnow.com'
   skip-dst-address:
     - 'geoip:cn'
-    
-    
-
 
 proxy-groups:
 
-  # 1. 日常海外总入口：香港主力（po0-po0 hk）优先，美西备选，日本仅最后兜底
-  - name: 🌐 国外通用
+  # === 1. 业务场景组（9 个可见组，无多余嵌套）===
+
+  # 日常海外总入口：香港主力优先 -> 美国备用 -> 日本兜底
+  # 未来 datawave-tw 上线后，可将 🇹🇼 台湾节点 移至首位作为主力
+  - name: 🌐 日常海外
     type: fallback
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     proxies:
-      - 🇭🇰 香港节点
-      - 🇺🇲 美国节点
+      - 🇭🇰 香港主力
+      - 🇺🇲 美国备用
       - 🇯🇵 日本节点
 
-  # 2. 非港纯净入口（AI/Google、交易所、Reddit、TikTok 等；仅走日美原生，不回落香港，兼容 ax6000 mixin.yaml）
-  - name: 🚀 节点选择
+  # 非港纯净入口（海外 AI、Google 核心、Reddit、TikTok 等；永不回落香港）
+  - name: 🤖 纯净非港
     type: fallback
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     proxies:
       - 🇯🇵 日本节点
-      - 🇺🇲 美国节点
+      - 🇺🇲 美国备用
 
-  # 3. Google & AI 统一出口（默认日本原生 -> 美西，不走香港以保持 IP 统一）
-  - name: "💬 Google & AI"
+  # 加密货币交易所专组（默认走非港纯净，可按风控需求一键手动切区域）
+  - name: 🪙 加密货币
     type: select
     proxies:
-      - 🚀 节点选择
+      - 🤖 纯净非港
       - 🇯🇵 日本节点
-      - 🇺🇲 美国节点
-      - 🚀 手动切换
+      - 🇹🇼 台湾节点
+      - 🇺🇲 美国备用
+      - 🇭🇰 香港主力
 
-  # 4. 大流量 / 网盘（在家默认走便宜的 HK-bagevm-v4/v6，出门电信可一键切主力香港或美西）
-  - name: 📦 大流量 / 网盘
-    type: select
+  # 大流量网盘下载（仅收常用需代理网盘；默认走 BageVM HK 省 Po0 流量）
+  - name: 📦 大流量
+    type: fallback
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
     proxies:
       - 🇭🇰 香港大流量
-      - 🇭🇰 香港节点
-      - 🚀 手动切换
-      - 🇺🇲 美国节点
+      - 🇭🇰 香港主力
+      - 🇺🇲 美国备用
       - DIRECT
 
-  - name: 🚀 手动切换
-    include-all: true
-    exclude-filter: (?i)应急|10X|10倍率|V3
-    type: select
-
+  # Emby 专线观影（优先匹配 ^Emby- 专线节点）
   - name: 📺 Emby观影
     type: select
     include-all: true
     filter: (?i)^Emby-
     proxies:
-      - 📦 大流量 / 网盘
-      - 🇺🇲 美国节点             # 美西三网优化（dmit us）
-      - 🇭🇰 香港节点
-      - 🚀 手动切换
+      - 📦 大流量
+      - 🇺🇲 美国备用
+      - 🇭🇰 香港主力
 
-  - name: 🍎 Apple Proxy
-    type: select
-    proxies:
-      - 🌐 国外通用
-      - 🇭🇰 香港大流量
-      - 🇺🇲 美国节点
-      - 🇯🇵 日本节点
-      - DIRECT
-
-  - name: 🍏 Apple CN
-    type: select
-    proxies:
-      - DIRECT
-      - 🍎 Apple Proxy
-
+  # 游戏平台与主机网段（保留原名以兼容 AX6000 mixin.yaml；抖动时可切 🛡️ 隔离兜底）
   - name: 🎮 游戏平台
     type: select
     proxies:
-      - 🌐 国外通用
+      - 🌐 日常海外
+      - 🛡️ 隔离兜底
       - 🇭🇰 香港大流量
-      - 🚀 手动切换
       - 🇯🇵 日本节点
-      - 🇺🇲 美国节点
+      - 🇹🇼 台湾节点
+      - 🇺🇲 美国备用
       - DIRECT
 
+  # 需海外出口的 Apple 服务（APNs / AppleTV / AppleMail；默认随 🌐 日常海外）
+  - name: 🍎 Apple代理
+    type: select
+    proxies:
+      - 🌐 日常海外
+      - 🇯🇵 日本节点
+      - 🇹🇼 台湾节点
+      - 🇭🇰 香港主力
+      - 🇺🇲 美国备用
+      - DIRECT
+
+  # Apple 基础 / 登录认证 / CN / Music / iCloud（默认直连，可一键切至 🍎 Apple代理）
+  - name: 🍏 Apple直连
+    type: select
+    proxies:
+      - DIRECT
+      - 🍎 Apple代理
+
+  # 未知域名与未知纯 IP 隔离兜底（默认走 IP 属性最差的 Po0-HK，保护干净 IP 纯净度）
   - name: 🐟 漏网之鱼
     type: select
     proxies:
-      - 🚀 手动切换
-      - 📦 大流量 / 网盘
-      - 🇭🇰 香港节点
-      - 🇺🇲 美国节点
-      - 🇯🇵 日本节点
+      - 🛡️ 隔离兜底
+      - 🇺🇲 美国备用
+      - 📦 大流量
+      - 🌐 日常海外
+      - DIRECT
 
-  # === 自建区域组 ===
-  # 香港主力：手动选择（推荐选 Po0-HK-Clean 商宽专线），排除 BageVM/Zouter（留给大流量组）与含 JP 的日本转发节点
-  - name: 🇭🇰 香港节点
-    include-all: true
-    filter: (?i)港|HK|Hong\s?Kong
-    exclude-filter: (?i)BGP|NF|应急|Zouter|BageVM|JP|日本|东京|大阪
+  # === 2. 底层节点池（5 个可见区域池 + 1 个隐藏大流量池，全 RE2 正则无回溯）===
+
+  # 香港干净主力（Po0-HK-Clean）
+  - name: 🇭🇰 香港主力
     type: select
+    include-all: true
+    filter: (?i)(Clean.*(港|HK)|(港|HK).*Clean)
+    exclude-filter: (?i)Emby|BageVM|JP|日本
 
-  # 香港大流量（隐藏组）：精准收编 HK-bagevm-v4 / HK-bagevm-v6（兼容 Zouter）
+  # 香港大流量（隐藏组：HK-bagevm-v4 / HK-bagevm-v6）
   - name: 🇭🇰 香港大流量
     hidden: true
-    include-all: true
-    filter: (?i)((Zouter|BageVM).*(港|HK|Hong\s?Kong)|(港|HK|Hong\s?Kong).*(Zouter|BageVM))
-    exclude-filter: (?i)BGP|NF|应急|JP|日本|东京|大阪
     type: url-test
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     tolerance: 50
+    include-all: true
+    filter: (?i)(BageVM.*(港|HK)|(港|HK).*BageVM)
+    exclude-filter: (?i)Emby|JP|日本
 
-  # 日本原生（zouter jp 出口多线择优，含 po0-po0 hk-zouter jp 与 po0-kfc jp-zouter jp）
+  # 台湾节点（预留给未来 datawave-tw；0 节点时由 🇭🇰 香港主力 安全占位，上线后可改 url-test 并移除占位项）
+  - name: 🇹🇼 台湾节点
+    type: select
+    include-all: true
+    filter: (?i)台|TW|Taiwan
+    exclude-filter: (?i)Emby
+    proxies:
+      - 🇭🇰 香港主力
+
+  # 日本原生出口（po0-JP / Po0-RFC-JP）
   - name: 🇯🇵 日本节点
-    include-all: true
-    filter: (?i)日本|川日|东京|大阪|泉日|埼玉|沪日|深日|JP|Japan
-    exclude-filter: (?i)BGP|NF|应急
     type: url-test
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     tolerance: 50
-
-  - name: 🇺🇲 美国节点
     include-all: true
-    filter: (?i)美|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|US|United States
-    exclude-filter: (?i)BGP|NF|应急
+    filter: (?i)日本|JP|Japan
+    exclude-filter: (?i)Emby
+
+  # 美国备用与美区限定（Dmit-US-v4 / Dmit-US-v6）
+  - name: 🇺🇲 美国备用
     type: url-test
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     tolerance: 50
+    include-all: true
+    filter: (?i)美|US|United States
+    exclude-filter: (?i)Emby
 
- # - name: 🇨🇳 台湾节点
- #   include-all: true
- #   filter: (?i)台|新北|彰化|TW|Taiwan
- #   exclude-filter: (?i)BGP|NF|应急
- #   type: url-test
- #   interval: 300
- #   tolerance: 50
-
- # - name: 🇸🇬 狮城节点
- #   include-all: true
- #   filter: (?i)新加坡|坡|狮城|SG|Singapore
- #   exclude-filter: (?i)BGP|NF|应急
- #   type: url-test
- #   interval: 300
- #   tolerance: 50
-
- # - name: 🇰🇷 韩国节点
- #   include-all: true
- #   filter: (?i)KR|Korea|KOR|首尔|韩|韓
- #   exclude-filter: (?i)BGP|NF|应急
- #   type: url-test
- #   interval: 300
- #   tolerance: 50
+  # 隔离兜底（旧 Po0-HK 等非 Clean 非 BageVM 香港节点）
+  - name: 🛡️ 隔离兜底
+    type: select
+    include-all: true
+    filter: (?i)港|HK
+    exclude-filter: (?i)Clean|BageVM|Emby|JP|日本
 
 rule-providers:
-  # --- 局域网 & 直连 ---
-  LocalAreaNetwork:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Lan/Lan.yaml"
-    path: ./ruleset/Lan.yaml
-    behavior: classical
+  # --- 基础与直连 (.mrs) ---
+  private:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/private.mrs"
+    path: ./ruleset/private.mrs
+    behavior: domain
+    format: mrs
     interval: 86400
-    format: yaml
+    type: http
+
+  private-ip:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/private.mrs"
+    path: ./ruleset/private-ip.mrs
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
     type: http
 
   Download:
     url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Download/Download.yaml"
     path: ./ruleset/Download.yaml
     behavior: classical
-    interval: 86400
     format: yaml
+    interval: 86400
     type: http
 
-  # --- 谷歌系 (已修复 404/403) ---
-  GoogleFCM:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GoogleFCM/GoogleFCM.yaml"
-    path: ./ruleset/GoogleFCM.yaml
+  wechat:
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/WeChat/WeChat.yaml"
+    path: ./ruleset/WeChat.yaml
     behavior: classical
-    interval: 86400
     format: yaml
-    type: http
-  # [新增] 完整的 Google 规则 (替换失效的 GoogleCN)
-  Google:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Google/Google.yaml"
-    path: ./ruleset/Google.yaml
-    behavior: classical
     interval: 86400
-    format: yaml
-    type: http
-  GoogleVoice:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GoogleVoice/GoogleVoice.yaml"
-    path: ./ruleset/GoogleVoice.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
     type: http
 
-  # --- 微软系 ---
-  Bing:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Bing/Bing.yaml"
-    path: ./ruleset/Bing.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  OneDrive:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/OneDrive/OneDrive.yaml"
-    path: ./ruleset/OneDrive.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Microsoft:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Microsoft/Microsoft.yaml"
-    path: ./ruleset/Microsoft.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-
-  # --- 苹果系 ---
-  APNs:
-    url: "https://raw.githubusercontent.com/vhdapc/proxy-configs/main/clash/rules/APNs.yaml"
-    path: ./ruleset/APNs.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-
-  Apple:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Apple/Apple_Classical.yaml"
-    path: ./ruleset/Apple.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    
-    
-  AppleMail:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleMail/AppleMail.yaml"
-    path: ./ruleset/AppleMail.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http    
-    
-  AppleTV:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleTV/AppleTV.yaml"
-    path: ./ruleset/AppleTV.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  AppleMusic:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleMusic/AppleMusic.yaml"
-    path: ./ruleset/AppleMusic.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  iCloud:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/iCloud/iCloud.yaml"
-    path: ./ruleset/iCloud.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-    
-
-  # --- 社交与AI ---
-  Telegram:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Telegram/Telegram.yaml"
-    path: ./ruleset/Telegram.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Twitter:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Twitter/Twitter.yaml"
-    path: ./ruleset/Twitter.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Reddit:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Reddit/Reddit.yaml"
-    path: ./ruleset/Reddit.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  TikTok:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/TikTok/TikTok.yaml"
-    path: ./ruleset/TikTok.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Facebook:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Facebook/Facebook.yaml"
-    path: ./ruleset/Facebook.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
+  # --- AI 与美区 ---
   AI-CN:
     url: "https://raw.githubusercontent.com/VPSDance/ai-proxy-rules/main/rules/clash/cn.yaml"
     path: ./ruleset/AI-CN.yaml
     behavior: classical
-    interval: 86400
     format: yaml
+    interval: 86400
     type: http
+
   AI-Global:
     url: "https://raw.githubusercontent.com/VPSDance/ai-proxy-rules/main/rules/clash/global.yaml"
     path: ./ruleset/AI-Global.yaml
     behavior: classical
-    interval: 86400
     format: yaml
+    interval: 86400
     type: http
-    
-  Duolingo:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Duolingo/Duolingo.yaml"
-    path: ./ruleset/Duolingo.yaml
-    behavior: classical
+
+  facebook:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/facebook.mrs"
+    path: ./ruleset/facebook.mrs
+    behavior: domain
+    format: mrs
     interval: 86400
+    type: http
+
+  GoogleVoice:
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GoogleVoice/GoogleVoice.yaml"
+    path: ./ruleset/GoogleVoice.yaml
+    behavior: classical
     format: yaml
-    type: http   
-    
+    interval: 86400
+    type: http
+
+  paypal:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/paypal.mrs"
+    path: ./ruleset/paypal.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  # --- 加密货币 ---
+  cryptocurrency:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-cryptocurrency.mrs"
+    path: ./ruleset/category-cryptocurrency.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  # --- 常用大流量网盘 ---
+  onedrive:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/onedrive.mrs"
+    path: ./ruleset/onedrive.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  # --- Google / 社交 ---
+  youtube:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/youtube.mrs"
+    path: ./ruleset/youtube.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  google:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"
+    path: ./ruleset/google.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  reddit:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/reddit.mrs"
+    path: ./ruleset/reddit.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  tiktok:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/tiktok.mrs"
+    path: ./ruleset/tiktok.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  telegram:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/telegram.mrs"
+    path: ./ruleset/telegram.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  telegram-ip:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"
+    path: ./ruleset/telegram-ip.mrs
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    type: http
+
+  # --- Apple 系 ---
+  APNs:
+    url: "https://raw.githubusercontent.com/vhdapc/proxy-configs/main/clash/rules/APNs.yaml"
+    path: ./ruleset/APNs.yaml
+    behavior: classical
+    format: yaml
+    interval: 86400
+    type: http
+
+  AppleTV:
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleTV/AppleTV.yaml"
+    path: ./ruleset/AppleTV.yaml
+    behavior: classical
+    format: yaml
+    interval: 86400
+    type: http
+
+  AppleMail:
+    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/AppleMail/AppleMail.yaml"
+    path: ./ruleset/AppleMail.yaml
+    behavior: classical
+    format: yaml
+    interval: 86400
+    type: http
+
+  apple-cn:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple-cn.mrs"
+    path: ./ruleset/apple-cn.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  apple:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/apple.mrs"
+    path: ./ruleset/apple.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
   # --- 游戏平台 ---
-  GitHub:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GitHub/GitHub.yaml"
-    path: ./ruleset/Github.yaml
-    behavior: classical
+  steam-cn:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/steam@cn.mrs"
+    path: ./ruleset/steam@cn.mrs
+    behavior: domain
+    format: mrs
     interval: 86400
-    format: yaml
-    type: http  
-  SteamCN:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/SteamCN/SteamCN.yaml"
-    path: ./ruleset/SteamCN.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Steam:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Steam/Steam.yaml"
-    path: ./ruleset/Steam.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Epic:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Epic/Epic.yaml"
-    path: ./ruleset/Epic.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Origin:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Origin/Origin.yaml"
-    path: ./ruleset/Origin.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Sony:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Sony/Sony.yaml"
-    path: ./ruleset/Sony.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Nintendo:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Nintendo/Nintendo.yaml"
-    path: ./ruleset/Nintendo.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
     type: http
 
-  # --- 视频与流媒体 ---
-  YouTube:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/YouTube/YouTube.yaml"
-    path: ./ruleset/YouTube.yaml
-    behavior: classical
+  steam:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/steam.mrs"
+    path: ./ruleset/steam.mrs
+    behavior: domain
+    format: mrs
     interval: 86400
-    format: yaml
-    type: http
-  Netflix:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Netflix/Netflix.yaml"
-    path: ./ruleset/Netflix.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Disney:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Disney/Disney.yaml"
-    path: ./ruleset/Disney.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Spotify:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Spotify/Spotify.yaml"
-    path: ./ruleset/Spotify.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Hulu:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Hulu/Hulu.yaml"
-    path: ./ruleset/Hulu.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  HBO:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/HBO/HBO.yaml"
-    path: ./ruleset/HBO.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  ParamountPlus:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ParamountPlus/ParamountPlus.yaml"
-    path: ./ruleset/ParamountPlus.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Abema:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Abema/Abema.yaml"
-    path: ./ruleset/Abema.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  DMM:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/DMM/DMM.yaml"
-    path: ./ruleset/DMM.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  Niconico:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Niconico/Niconico.yaml"
-    path: ./ruleset/Niconico.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-# [修复] 修正了大小写 (BiliBili)，且移除了不存在的 HMT 文件
-  Bilibili:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/BiliBili/BiliBili.yaml"
-    path: ./ruleset/Bilibili.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  NetEaseMusic:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/NetEaseMusic/NetEaseMusic.yaml"
-    path: ./ruleset/NetEaseMusic.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
     type: http
 
-  # --- 综合类 (这里是修复的重点) ---
-  ChinaMedia:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMedia/ChinaMedia.yaml"
-    path: ./ruleset/ChinaMedia.yaml
-    behavior: classical
+  epicgames:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/epicgames.mrs"
+    path: ./ruleset/epicgames.mrs
+    behavior: domain
+    format: mrs
     interval: 86400
-    format: yaml
     type: http
-  ProxyMedia:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/GlobalMedia/GlobalMedia.yaml"
-    path: ./ruleset/GlobalMedia.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-  ProxyGFWlist:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Proxy/Proxy.yaml"
-    path: ./ruleset/Proxy.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http
-       
-  ChinaMax:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/ChinaMax/ChinaMax_Classical.yaml"
-    path: ./ruleset/ChinaMax.yaml
-    behavior: classical
-    interval: 86400
-    format: yaml
-    type: http    
-    
 
-  PayPal:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/PayPal/PayPal.yaml"
-    path: ./ruleset/PayPal.yaml
-    behavior: classical
+  ea:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/ea.mrs"
+    path: ./ruleset/ea.mrs
+    behavior: domain
+    format: mrs
     interval: 86400
-    format: yaml
     type: http
-  #币安 
-  Binance:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Binance/Binance.yaml"
-    path: ./ruleset/Binance.yaml
-    behavior: classical
+
+  sony:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/sony.mrs"
+    path: ./ruleset/sony.mrs
+    behavior: domain
+    format: mrs
     interval: 86400
-    format: yaml
     type: http
-  #OKX
-  OKX:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/OKX/OKX.yaml"
-    path: ./ruleset/OKX.yaml
-    behavior: classical
+
+  nintendo:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/nintendo.mrs"
+    path: ./ruleset/nintendo.mrs
+    behavior: domain
+    format: mrs
     interval: 86400
-    format: yaml
     type: http
-    #其他加密货币
-  Cryptocurrency:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Cryptocurrency/Cryptocurrency.yaml"
-    path: ./ruleset/Cryptocurrency.yaml
-    behavior: classical
+
+  # --- 权威双兜底 (.mrs + ASN-CN 补漏) ---
+  cn:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"
+    path: ./ruleset/cn.mrs
+    behavior: domain
+    format: mrs
     interval: 86400
-    format: yaml
     type: http
-   
-  # --- 国内 ASN 规则库 ---
+
+  geolocation-!cn:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/geolocation-!cn.mrs"
+    path: ./ruleset/geolocation-!cn.mrs
+    behavior: domain
+    format: mrs
+    interval: 86400
+    type: http
+
+  cn-ip:
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"
+    path: ./ruleset/cn-ip.mrs
+    behavior: ipcidr
+    format: mrs
+    interval: 86400
+    type: http
+
   ASN-CN:
     url: "https://yfamilys.com/rule/ASN-CN.rule"
     path: ./ruleset/ASN-CN.list
     behavior: classical
-    interval: 86400
     format: yaml
-    type: http    
-
-  WeChat:
-    url: "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/WeChat/WeChat.yaml"
-    path: ./ruleset/WeChat.yaml
-    behavior: classical
     interval: 86400
-    format: yaml
     type: http
-    
+
 rules:
-  #正常规则
-  - "RULE-SET,LocalAreaNetwork,DIRECT"
-  # 👇 [关键优化] BT/PT/P2P下载必须放在最高优先级强制直连，防止封号！
+  # 1. 内网、NTP 校时与 BT/P2P 下载强制直连
+  - "RULE-SET,private,DIRECT"
+  - "RULE-SET,private-ip,DIRECT,no-resolve"
+  - "DST-PORT,123,DIRECT"
   - "RULE-SET,Download,DIRECT"
-  
-  # >>> 核心修改：放行 Nikki 自身的 DNS 查询请求 (DNS VIP通道) <<<
-  - "IP-CIDR,1.1.1.1/32,🌐 国外通用,no-resolve"
-  - "IP-CIDR,8.8.8.8/32,🌐 国外通用,no-resolve"
+
+  # 2. DNS VIP 通道（保障路由器 DNS 上游畅通）
+  - "IP-CIDR,1.1.1.1/32,🌐 日常海外,no-resolve"
+  - "IP-CIDR,8.8.8.8/32,🌐 日常海外,no-resolve"
   - "IP-CIDR,223.5.5.5/32,DIRECT,no-resolve"
   - "IP-CIDR,223.6.6.6/32,DIRECT,no-resolve"
   - "IP-CIDR,1.12.12.12/32,DIRECT,no-resolve"
   - "IP-CIDR,119.29.29.29/32,DIRECT,no-resolve"
   - "IP-CIDR,120.53.53.53/32,DIRECT,no-resolve"
-  
-  # 优先放行主机 IP：PS5 和 Xbox 的所有流量（包含 STUN），直连或走特定游戏节点
-  - 'SRC-IP-CIDR,192.168.6.64/27,🎮 游戏平台'
-  
-  # 微信优先直连，避免被 STUN/UDP 规则误伤
-  - "RULE-SET,WeChat,DIRECT"
-  
-  # 封禁所有 QUIC 流量（UDP 443/8443），强制回退至 TCP/HTTP2，避免 TProxy UDP 空闲超时导致连接重置
+
+  # 3. 高优白名单（置于 QUIC/STUN 拦截前，避免误伤微信与主机联机）
+  - "SRC-IP-CIDR,192.168.6.64/27,🎮 游戏平台"
+  - "RULE-SET,wechat,DIRECT"
+
+  # 4. 协议防护：封禁 QUIC（UDP 443/8443 回退 TCP）与 STUN（防 WebRTC 泄露）
   - "AND,((NETWORK,UDP),(OR,((DST-PORT,443),(DST-PORT,8443)))),REJECT"
-  
-  #webrtc，防止泄露
-  - DOMAIN-KEYWORD,stun,REJECT
-  - DST-PORT,3478,REJECT
-  - DST-PORT,19302,REJECT
-  
-  #AdGuard
-  - DOMAIN,injections.adguard.org,🌐 国外通用
-  - DOMAIN,local.adguard.org,REJECT
-  
-  
-  ##封禁OpenAI的udp流量
-  #- AND,((DOMAIN-SUFFIX,chatgpt.com),(NETWORK,UDP)),REJECT
-  #- AND,((DOMAIN-SUFFIX,openai.com),(NETWORK,UDP)),REJECT
-  #- AND,((DOMAIN-SUFFIX,oaistatic.com),(NETWORK,UDP)),REJECT
-  #- AND,((DOMAIN-SUFFIX,oaiusercontent.com),(NETWORK,UDP)),REJECT
+  - "DOMAIN-KEYWORD,stun,REJECT"
+  - "DST-PORT,3478,REJECT"
+  - "DST-PORT,19302,REJECT"
 
-  # --- AI系（基于 VPSDance/ai-proxy-rules，国内外 AI 严格分离） ---
-  # 1. 国内 AI 优先直连（豆包/DeepSeek/千问/Kimi/智谱/元宝等）
-  - "RULE-SET,AI-CN,DIRECT"
-  # 2. Meta AI 与 Facebook 体系走美国节点（必须排在 AI-Global 之前，因 global.yaml 含 meta.ai）
-  - "DOMAIN-SUFFIX,meta.ai,🇺🇲 美国节点"
-  - "RULE-SET,Facebook,🇺🇲 美国节点"
-  # 3. 海外 AI（OpenAI/Claude/Gemini/Antigravity/Grok/Cursor/Copilot 等）统一走 Google & AI
-  - "RULE-SET,AI-Global,💬 Google & AI"
-  
-  
-  ##Duolingo
-  - "RULE-SET,Duolingo,🌐 国外通用"
-  
-  # --- Google系 ---
-  - "RULE-SET,GoogleVoice,🇺🇲 美国节点"
-  # YouTube 走国外通用（香港主力），与 Google & AI 解耦避免浪费日本中转流量
-  - "RULE-SET,YouTube,🌐 国外通用"
-  # Google Drive 网盘上传下载走大流量组（必须排在 Google 规则集之前）
-  - "DOMAIN-SUFFIX,drive.google.com,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,drive.usercontent.google.com,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,googleusercontent.com,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,docs.google.com,📦 大流量 / 网盘"
-  - "RULE-SET,GoogleFCM,🌐 国外通用"
-  - "RULE-SET,Google,💬 Google & AI"
+  # 5. AdGuard 与雀魂遥测追踪拦截
+  - "DOMAIN,injections.adguard.org,🌐 日常海外"
+  - "DOMAIN,local.adguard.org,REJECT"
+  - "DOMAIN,majsoul-us-client.us-east-1.log.aliyuncs.com,REJECT"
+  - "DOMAIN,majsoul-hk-client.cn-hongkong.log.aliyuncs.com,REJECT"
+  - "DOMAIN-KEYWORD,client-logging,REJECT"
+  - "DOMAIN-SUFFIX,adjust.com,REJECT"
 
-  # --- Apple系 ---
-  # 1. 需海外出口的 Apple 服务：APNs / TV / Mail 默认走代理
-  - "RULE-SET,APNs,🍎 Apple Proxy"
-  - "RULE-SET,AppleTV,🍎 Apple Proxy"
-  - "RULE-SET,AppleMail,🍎 Apple Proxy"
-
-  # 2. Apple CN、登录认证及可直连基础服务（Music / iCloud / Apple）：默认直连，可一键切至 🍎 Apple Proxy 实现全部 Apple 代理
-  - "DOMAIN-SUFFIX,icloud.com.cn,🍏 Apple CN"
-  - "DOMAIN-SUFFIX,apple.com.cn,🍏 Apple CN"
-  - "DOMAIN,gsa.apple.com,🍏 Apple CN"
-  - "DOMAIN,idmsa.apple.com,🍏 Apple CN"
-  - "DOMAIN,appleid.apple.com,🍏 Apple CN"
-  - "DOMAIN,gsas.apple.com,🍏 Apple CN"
-  - "GEOSITE,apple-cn,🍏 Apple CN"
-  - "RULE-SET,AppleMusic,🍏 Apple CN"
-  - "RULE-SET,iCloud,🍏 Apple CN"
-  - "RULE-SET,Apple,🍏 Apple CN"
-  - "GEOSITE,apple,🍏 Apple CN"
-  
-  # --- 支付系 ---
-  - "RULE-SET,PayPal,🇺🇲 美国节点"
-  - "RULE-SET,Binance,🚀 节点选择"
-  - "RULE-SET,OKX,🚀 节点选择"
-  - "RULE-SET,Cryptocurrency,🚀 节点选择"
-  
-  
-  # --- 开发与大流量下载（走大流量组节省主力香港流量，必须排在 GitHub 规则集之前） ---
-  - "DOMAIN-SUFFIX,objects.githubusercontent.com,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,release-assets.githubusercontent.com,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,github-releases.githubusercontent.com,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,docker.io,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,docker.com,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,ghcr.io,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,gcr.io,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,quay.io,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,registry.k8s.io,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,huggingface.co,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,hf.co,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,dropbox.com,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,dropboxusercontent.com,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,mega.nz,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,mega.co.nz,📦 大流量 / 网盘"
-  - "DOMAIN-SUFFIX,mega.io,📦 大流量 / 网盘"
-
-  # --- 微软与开发系 ---
-  - "RULE-SET,GitHub,🌐 国外通用"  
-  - "RULE-SET,OneDrive,📦 大流量 / 网盘"
-  - "RULE-SET,Bing,🌐 国外通用"
-  - "RULE-SET,Microsoft,🌐 国外通用"
-  
-  # --- 游戏与其他特定应用 ---
-  # 1. 雀魂 & 悠星 (Yostar) 垃圾遥测与追踪阻断 (必须放最前面)
-  # ==========================================
-  - DOMAIN,majsoul-us-client.us-east-1.log.aliyuncs.com,REJECT
-  - DOMAIN,majsoul-hk-client.cn-hongkong.log.aliyuncs.com,REJECT
-  - DOMAIN-KEYWORD,client-logging,REJECT
-  # 顺手干掉刚才日志里疯狂耗电的 Adjust 商业追踪器
-  - DOMAIN-SUFFIX,adjust.com,REJECT
-
-  # [防掉线关键] 悠星 Yostar 登录验证、SDK与回调 API
-  - DOMAIN-SUFFIX,yostarplat.com,🎮 游戏平台
-  - DOMAIN-SUFFIX,yo-star.com,🎮 游戏平台
-
-  # 雀魂日服、国服核心域名
-  - DOMAIN-SUFFIX,maj-soul.com,🎮 游戏平台
-
-  # 雀魂开发商（猫粮工作室）域名
-  - DOMAIN-SUFFIX,catmjstudio.com,🎮 游戏平台
-
-  # [兜底防御] 包含雀魂关键字的域名（已覆盖 mahjongsoul.com 等）
-  - DOMAIN-KEYWORD,mahjongsoul,🎮 游戏平台
-  - DOMAIN-KEYWORD,majsoul,🎮 游戏平台
-  
-  - "RULE-SET,SteamCN,DIRECT"
-  - "RULE-SET,Twitter,🌐 国外通用"
-  - "RULE-SET,Telegram,🌐 国外通用"
-  # Reddit 与 TikTok 香港节点受限（403 / 退出市场），强制走非港原生出口
-  - "RULE-SET,Reddit,🚀 节点选择"
-  - "RULE-SET,TikTok,🚀 节点选择"
-  - "RULE-SET,NetEaseMusic,DIRECT"
-  - "RULE-SET,Epic,🎮 游戏平台"
-  - "RULE-SET,Origin,🎮 游戏平台"
-  - "RULE-SET,Sony,🎮 游戏平台"
-  - "RULE-SET,Steam,🎮 游戏平台"
-  - "RULE-SET,Nintendo,🎮 游戏平台"
-
-  # --- 国际与区域流媒体 ---
-  - "RULE-SET,Netflix,🌐 国外通用"
-  - "RULE-SET,Disney,🌐 国外通用"
-  - "RULE-SET,Spotify,🌐 国外通用"
-  # 美区限定流媒体（走 dmit-us 原生）
-  - "RULE-SET,Hulu,🇺🇲 美国节点"
-  - "RULE-SET,HBO,🇺🇲 美国节点"
-  - "RULE-SET,ParamountPlus,🇺🇲 美国节点"
-  # 日区限定流媒体（走 zouter-jp 纯日本原生）
-  - "RULE-SET,Abema,🇯🇵 日本节点"
-  - "RULE-SET,DMM,🇯🇵 日本节点"
-  - "RULE-SET,Niconico,🇯🇵 日本节点"
-  - "RULE-SET,Bilibili,DIRECT"
-  
-  # === Emby 观影规则 ===
-  # 墨白 Emby (mobaiemby.site 包含 m 和 myg2 两个子域名)
-  - DOMAIN-SUFFIX,mobaiemby.site,📺 Emby观影
-  # UHDNow Emby
-  - DOMAIN-KEYWORD,uhdnow,📺 Emby观影
- 
-  # --- 如果后续有其他 Emby，直接按格式加在下面 ---
-  # - DOMAIN-SUFFIX,新域名.com,📺 Emby观影
-  # 常见的流媒体服务也可以考虑加入（可选）
-  #- DOMAIN-KEYWORD,emby,📺 Emby观影
-  
- 
-  
-  # --- 域名后缀匹配 (DOMAIN-SUFFIX) ---
+  # 6. 自用固定域名
   - "DOMAIN-SUFFIX,066655.xyz,DIRECT"
   - "DOMAIN-SUFFIX,po0.io,DIRECT"
   - "DOMAIN-SUFFIX,po0.com,DIRECT"
-  - "DOMAIN-SUFFIX,nodeseek.com,🌐 国外通用"
-  
-  # >>> 海外大厂纯 IP 保护名单 (防绞杀网误杀) <<<
-  # Telegram (纯 IP 狂魔，必须放行，否则一直转圈)
-  - "IP-ASN,62041,🌐 国外通用,no-resolve"
-  - "IP-ASN,59930,🌐 国外通用,no-resolve"
-  - "IP-ASN,44907,🌐 国外通用,no-resolve"
-  - "IP-ASN,211157,🌐 国外通用,no-resolve"
-  - "IP-ASN,62014,🌐 国外通用,no-resolve"
-  
-  # Google / YouTube (防止极端情况下的纯IP回源)
-  - "IP-ASN,15169,💬 Google & AI,no-resolve"
-  
-  # Cloudflare (很多海外冷门 App 和代理工具的 API 会直连 CF 的 IP)
-  - "IP-ASN,13335,🌐 国外通用,no-resolve"
-  
-  # 微软 / Xbox (如果你有外服游戏联机需求，放行微软云)
-  - "IP-ASN,8075,🌐 国外通用,no-resolve"
-  
+  - "DOMAIN-SUFFIX,nodeseek.com,🌐 日常海外"
 
-  
-  # --- 大类兜底匹配 ---
-  - "RULE-SET,ChinaMedia,DIRECT"
-  - "RULE-SET,ProxyMedia,🌐 国外通用"
-  - "RULE-SET,ProxyGFWlist,🌐 国外通用"
+  # 7. AI 与美区服务（Meta/Facebook 含 WhatsApp 排在 AI-Global 之前走美国）
+  - "RULE-SET,AI-CN,DIRECT"
+  - "DOMAIN-SUFFIX,meta.ai,🇺🇲 美国备用"
+  - "RULE-SET,facebook,🇺🇲 美国备用"
+  - "RULE-SET,GoogleVoice,🇺🇲 美国备用"
+  - "RULE-SET,paypal,🇺🇲 美国备用"
+  - "RULE-SET,AI-Global,🤖 纯净非港"
 
-  # 国内域名 / 国内大规则直连
-  - "GEOSITE,cn,DIRECT"
-  - "RULE-SET,ChinaMax,DIRECT"
+  # 8. 加密货币交易所（独立手动可选策略组）
+  - "RULE-SET,cryptocurrency,🪙 加密货币"
 
-  # 已知海外域名走代理
-  - "GEOSITE,geolocation-!cn,🌐 国外通用"
+  # 9. 常用需代理网盘（排在 Google 规则前；dl.google.com 与 GitHub/软件下载不归入此类）
+  - "DOMAIN-SUFFIX,drive.google.com,📦 大流量"
+  - "DOMAIN-SUFFIX,drive.usercontent.google.com,📦 大流量"
+  - "DOMAIN-SUFFIX,docs.google.com,📦 大流量"
+  - "RULE-SET,onedrive,📦 大流量"
+  - "DOMAIN-SUFFIX,dropbox.com,📦 大流量"
+  - "DOMAIN-SUFFIX,dropboxusercontent.com,📦 大流量"
+  - "DOMAIN-SUFFIX,mega.nz,📦 大流量"
+  - "DOMAIN-SUFFIX,mega.co.nz,📦 大流量"
+  - "DOMAIN-SUFFIX,mega.io,📦 大流量"
 
-  # 国内 IP / ASN 直连
-  - "GEOIP,CN,DIRECT"
+  # 10. Emby 专线观影
+  - "DOMAIN-SUFFIX,mobaiemby.site,📺 Emby观影"
+  - "DOMAIN-KEYWORD,uhdnow,📺 Emby观影"
+
+  # 11. YouTube（先于 Google 剥离走日常海外）与非港纯净服务
+  - "RULE-SET,youtube,🌐 日常海外"
+  - "RULE-SET,google,🤖 纯净非港"
+  - "RULE-SET,reddit,🤖 纯净非港"
+  - "RULE-SET,tiktok,🤖 纯净非港"
+
+  # 12. Apple 铁桶双控（外发子服务走代理；登录/认证/证书/CN/基础直连且可一键全切代理）
+  - "AND,((IP-CIDR,17.0.0.0/8,no-resolve),(DST-PORT,5223)),🍎 Apple代理"
+  - "DOMAIN-SUFFIX,push.apple.com,🍎 Apple代理"
+  - "DOMAIN-SUFFIX,push-apple.com.akadns.net,🍎 Apple代理"
+  - "DOMAIN,mail.icloud.com,🍎 Apple代理"
+  - "DOMAIN,mail.me.com,🍎 Apple代理"
+  - "RULE-SET,APNs,🍎 Apple代理"
+  - "RULE-SET,AppleTV,🍎 Apple代理"
+  - "RULE-SET,AppleMail,🍎 Apple代理"
+
+  - "DOMAIN-SUFFIX,icloud.com.cn,🍏 Apple直连"
+  - "DOMAIN-SUFFIX,apple.com.cn,🍏 Apple直连"
+  - "DOMAIN,gsa.apple.com,🍏 Apple直连"
+  - "DOMAIN,gsas.apple.com,🍏 Apple直连"
+  - "DOMAIN,idmsa.apple.com,🍏 Apple直连"
+  - "DOMAIN,appleid.apple.com,🍏 Apple直连"
+  - "DOMAIN,auth.apple.com,🍏 Apple直连"
+  - "DOMAIN,appleid.cdn-apple.com,🍏 Apple直连"
+  - "DOMAIN,iforgot.apple.com,🍏 Apple直连"
+  - "DOMAIN,account.apple.com,🍏 Apple直连"
+  - "DOMAIN,signin.apple.com,🍏 Apple直连"
+  - "DOMAIN,captive.apple.com,🍏 Apple直连"
+  - "DOMAIN,ocsp.apple.com,🍏 Apple直连"
+  - "DOMAIN,ocsp2.apple.com,🍏 Apple直连"
+  - "DOMAIN,valid.apple.com,🍏 Apple直连"
+  - "DOMAIN,certs.apple.com,🍏 Apple直连"
+  - "DOMAIN,crl.apple.com,🍏 Apple直连"
+  - "DOMAIN-SUFFIX,apple-dns.net,🍏 Apple直连"
+  - "DOMAIN-SUFFIX,apple.com.akadns.net,🍏 Apple直连"
+  - "DOMAIN-SUFFIX,icloud.com.akadns.net,🍏 Apple直连"
+  - "DOMAIN-SUFFIX,mzstatic.com.akadns.net,🍏 Apple直连"
+  - "RULE-SET,apple-cn,🍏 Apple直连"
+  - "RULE-SET,apple,🍏 Apple直连"
+  - "IP-CIDR,17.0.0.0/8,🍏 Apple直连,no-resolve"
+
+  # 13. 游戏平台（Steam 国内直连 + 雀魂/外服游戏）
+  - "RULE-SET,steam-cn,DIRECT"
+  - "DOMAIN-SUFFIX,yostarplat.com,🎮 游戏平台"
+  - "DOMAIN-SUFFIX,yo-star.com,🎮 游戏平台"
+  - "DOMAIN-SUFFIX,maj-soul.com,🎮 游戏平台"
+  - "DOMAIN-SUFFIX,catmjstudio.com,🎮 游戏平台"
+  - "DOMAIN-KEYWORD,mahjongsoul,🎮 游戏平台"
+  - "DOMAIN-KEYWORD,majsoul,🎮 游戏平台"
+  - "RULE-SET,steam,🎮 游戏平台"
+  - "RULE-SET,epicgames,🎮 游戏平台"
+  - "RULE-SET,ea,🎮 游戏平台"
+  - "RULE-SET,sony,🎮 游戏平台"
+  - "RULE-SET,nintendo,🎮 游戏平台"
+
+  # 14. Telegram 域名
+  - "RULE-SET,telegram,🌐 日常海外"
+
+  # 15. 纯域名权威双兜底（国内域名优先直连 -> 已知海外域名走日常海外，此阶段不触发 DNS）
+  - "RULE-SET,cn,DIRECT"
+  - "RULE-SET,geolocation-!cn,🌐 日常海外"
+
+  # 16. IP / ASN 兜底（严格置于所有域名规则之后；仅保 Telegram 纯 IP，其余未知 IP 放行进漏网隔离）
+  - "RULE-SET,telegram-ip,🌐 日常海外,no-resolve"
+  - "RULE-SET,cn-ip,DIRECT"
   - "RULE-SET,ASN-CN,DIRECT"
 
-
-  # 剩余流量
+  # 17. 终极隔离兜底（未知域名与未知纯 IP 全部进 Po0-HK，保护干净 IP 纯净度）
   - "MATCH,🐟 漏网之鱼"

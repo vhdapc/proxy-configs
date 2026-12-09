@@ -1,7 +1,7 @@
 # Clash / mihomo 配置模板（Sub-Store 调用版）
 # Template: clash4me
-# Version: v2026.12.07-1
-# Date: 修改于 2026/12/07
+# Version: v2026.12.09-1
+# Date: 修改于 2026/12/09
 
 sniffer:
   enable: true
@@ -25,35 +25,25 @@ sniffer:
 
 proxy-groups:
 
-  # === 1. 业务场景组（9 个可见组，无多余嵌套）===
+  # === 1. 业务场景组（8 个可见组，日常海外与非港纯净已合并，无多余嵌套）===
 
-  # 日常海外总入口：香港主力优先 -> 美国备用 -> 日本兜底
-  # 未来 datawave-tw 上线后，可将 🇹🇼 台湾节点 移至首位作为主力
+  # 日常海外总入口（台湾主力优先 -> 日本 -> 美西，均属干净非港出口，统一兼顾日常与 AI/Google/TikTok/Reddit）
   - name: 🌐 日常海外
     type: fallback
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     proxies:
-      - 🇭🇰 香港主力
-      - 🇺🇲 美国备用
-      - 🇯🇵 日本节点
-
-  # 非港纯净入口（海外 AI、Google 核心、Reddit、TikTok 等；永不回落香港）
-  - name: 🤖 纯净非港
-    type: fallback
-    url: "https://www.gstatic.com/generate_204"
-    interval: 300
-    proxies:
+      - 🇹🇼 台湾节点
       - 🇯🇵 日本节点
       - 🇺🇲 美国备用
 
-  # 加密货币交易所专组（默认走非港纯净，可按风控需求一键手动切区域）
+  # 加密货币交易所专组（默认走日常海外，可按风控需求一键手动切区域）
   - name: 🪙 加密货币
     type: select
     proxies:
-      - 🤖 纯净非港
-      - 🇯🇵 日本节点
+      - 🌐 日常海外
       - 🇹🇼 台湾节点
+      - 🇯🇵 日本节点
       - 🇺🇲 美国备用
       - 🇭🇰 香港主力
 
@@ -65,6 +55,7 @@ proxy-groups:
     proxies:
       - 🇭🇰 香港大流量
       - 🇭🇰 香港主力
+      - 🇹🇼 台湾节点
       - 🇺🇲 美国备用
       - DIRECT
 
@@ -78,15 +69,15 @@ proxy-groups:
       - 🇺🇲 美国备用
       - 🇭🇰 香港主力
 
-  # 游戏平台与主机网段（保留原名以兼容 AX6000 mixin.yaml；抖动时可切 🛡️ 隔离兜底）
+  # 游戏平台与主机网段（保留原名以兼容 AX6000 mixin.yaml；抖动时可切香港主力或隔离兜底）
   - name: 🎮 游戏平台
     type: select
     proxies:
       - 🌐 日常海外
+      - 🇭🇰 香港主力
       - 🛡️ 隔离兜底
       - 🇭🇰 香港大流量
       - 🇯🇵 日本节点
-      - 🇹🇼 台湾节点
       - 🇺🇲 美国备用
       - DIRECT
 
@@ -95,8 +86,8 @@ proxy-groups:
     type: select
     proxies:
       - 🌐 日常海外
-      - 🇯🇵 日本节点
       - 🇹🇼 台湾节点
+      - 🇯🇵 日本节点
       - 🇭🇰 香港主力
       - 🇺🇲 美国备用
       - DIRECT
@@ -138,14 +129,15 @@ proxy-groups:
     filter: (?i)(BageVM.*(港|HK)|(港|HK).*BageVM)
     exclude-filter: (?i)Emby|JP|日本
 
-  # 台湾节点（预留给未来 datawave-tw；0 节点时由 🇭🇰 香港主力 安全占位，上线后可改 url-test 并移除占位项）
+  # 台湾主力节点（DataWave TW：Po0-TW）
   - name: 🇹🇼 台湾节点
-    type: select
+    type: url-test
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
     include-all: true
     filter: (?i)台|TW|Taiwan
     exclude-filter: (?i)Emby
-    proxies:
-      - 🇭🇰 香港主力
 
   # 日本原生出口（po0-JP / Po0-RFC-JP）
   - name: 🇯🇵 日本节点
@@ -471,7 +463,7 @@ rules:
   - "DOMAIN-SUFFIX,voice.google.com,🇺🇲 美国备用"
   - "DOMAIN-SUFFIX,telephony.goog,🇺🇲 美国备用"
   - "RULE-SET,paypal,🇺🇲 美国备用"
-  - "RULE-SET,AI-Global,🤖 纯净非港"
+  - "RULE-SET,AI-Global,🌐 日常海外"
 
   # 8. 加密货币交易所（独立手动可选策略组）
   - "RULE-SET,cryptocurrency,🪙 加密货币"
@@ -491,11 +483,11 @@ rules:
   - "DOMAIN-SUFFIX,mobaiemby.site,📺 Emby观影"
   - "DOMAIN-KEYWORD,uhdnow,📺 Emby观影"
 
-  # 11. YouTube（先于 Google 剥离走日常海外）与非港纯净服务
+  # 11. YouTube 与 Google / Reddit / TikTok（统一走台湾优先的日常海外）
   - "RULE-SET,youtube,🌐 日常海外"
-  - "RULE-SET,google,🤖 纯净非港"
-  - "RULE-SET,reddit,🤖 纯净非港"
-  - "RULE-SET,tiktok,🤖 纯净非港"
+  - "RULE-SET,google,🌐 日常海外"
+  - "RULE-SET,reddit,🌐 日常海外"
+  - "RULE-SET,tiktok,🌐 日常海外"
 
   # 12. Apple 铁桶双控（外发子服务走代理；登录/认证/证书/CN/基础直连且可一键全切代理）
   - "AND,((IP-CIDR,17.0.0.0/8,no-resolve),(DST-PORT,5223)),🍎 Apple代理"

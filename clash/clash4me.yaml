@@ -1,7 +1,7 @@
 # Clash / mihomo 配置模板（Sub-Store 调用版）
 # Template: clash4me
-# Version: v2026.12.09-1
-# Date: 修改于 2026/12/09
+# Version: v2026.12.10-1
+# Date: 修改于 2026/12/10
 
 sniffer:
   enable: true
@@ -125,6 +125,7 @@ proxy-groups:
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     tolerance: 50
+    lazy: true
     include-all: true
     filter: (?i)(BageVM.*(港|HK)|(港|HK).*BageVM)
     exclude-filter: (?i)Emby|JP|日本
@@ -135,6 +136,7 @@ proxy-groups:
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     tolerance: 50
+    lazy: true
     include-all: true
     filter: (?i)台|TW|Taiwan
     exclude-filter: (?i)Emby
@@ -145,6 +147,7 @@ proxy-groups:
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     tolerance: 50
+    lazy: true
     include-all: true
     filter: (?i)日本|JP|Japan
     exclude-filter: (?i)Emby
@@ -155,6 +158,7 @@ proxy-groups:
     url: "https://www.gstatic.com/generate_204"
     interval: 300
     tolerance: 50
+    lazy: true
     include-all: true
     filter: (?i)美|US|United States
     exclude-filter: (?i)Emby
@@ -164,7 +168,7 @@ proxy-groups:
     type: select
     include-all: true
     filter: (?i)港|HK
-    exclude-filter: (?i)Clean|BageVM|Emby|JP|日本
+    exclude-filter: (?i)Clean|BageVM|Emby|JP|日本|TW|台
 
 rule-providers:
   # --- 基础与直连 (.mrs) ---
@@ -433,7 +437,7 @@ rules:
 
   # 3. 高优白名单（置于 QUIC/STUN 拦截前，避免误伤微信与主机联机）
   - "SRC-IP-CIDR,192.168.6.64/27,🎮 游戏平台"
-  - "RULE-SET,wechat,DIRECT"
+  - "RULE-SET,wechat,DIRECT,no-resolve"
 
   # 4. 协议防护：封禁 QUIC（UDP 443/8443 回退 TCP）与 STUN（防 WebRTC 泄露）
   - "AND,((NETWORK,UDP),(OR,((DST-PORT,443),(DST-PORT,8443)))),REJECT"
@@ -471,7 +475,6 @@ rules:
   # 9. 常用需代理网盘（排在 Google 规则前；dl.google.com 与 GitHub/软件下载不归入此类）
   - "DOMAIN-SUFFIX,drive.google.com,📦 大流量"
   - "DOMAIN-SUFFIX,drive.usercontent.google.com,📦 大流量"
-  - "DOMAIN-SUFFIX,docs.google.com,📦 大流量"
   - "RULE-SET,onedrive,📦 大流量"
   - "DOMAIN-SUFFIX,dropbox.com,📦 大流量"
   - "DOMAIN-SUFFIX,dropboxusercontent.com,📦 大流量"

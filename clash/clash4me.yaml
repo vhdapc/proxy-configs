@@ -1,7 +1,7 @@
 # Clash / mihomo 配置模板（Sub-Store 调用版）
 # Template: clash4me
-# Version: v2026.12.10-1
-# Date: 修改于 2026/12/10
+# Version: v2026.12.23-1
+# Date: 修改于 2026/12/23
 
 sniffer:
   enable: true
@@ -31,7 +31,10 @@ proxy-groups:
   - name: 🌐 日常海外
     type: fallback
     url: "https://www.gstatic.com/generate_204"
-    interval: 300
+    interval: 60
+    timeout: 3000
+    max-failed-times: 3
+    lazy: true
     proxies:
       - 🇹🇼 台湾节点
       - 🇯🇵 日本节点
@@ -51,11 +54,13 @@ proxy-groups:
   - name: 📦 大流量
     type: fallback
     url: "https://www.gstatic.com/generate_204"
-    interval: 300
+    interval: 600
+    timeout: 3000
+    max-failed-times: 3
+    lazy: true
     proxies:
       - 🇭🇰 香港大流量
       - 🇭🇰 香港主力
-      - 🇹🇼 台湾节点
       - 🇺🇲 美国备用
       - DIRECT
 
@@ -130,13 +135,9 @@ proxy-groups:
     filter: (?i)(BageVM.*(港|HK)|(港|HK).*BageVM)
     exclude-filter: (?i)Emby|JP|日本
 
-  # 台湾主力节点（DataWave TW：Po0-TW）
+  # 台湾主力节点（DataWave TW：Po0-TW；当前单节点采用 select，避免与外层 fallback 并发重复测速）
   - name: 🇹🇼 台湾节点
-    type: url-test
-    url: "https://www.gstatic.com/generate_204"
-    interval: 300
-    tolerance: 50
-    lazy: true
+    type: select
     include-all: true
     filter: (?i)台|TW|Taiwan
     exclude-filter: (?i)Emby

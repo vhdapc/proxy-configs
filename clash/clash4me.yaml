@@ -1,6 +1,6 @@
 # Clash / mihomo 配置模板（Sub-Store 调用版）
 # Template: clash4me
-# Version: v2026.12.24-1
+# Version: v2026.12.24-2
 # Date: 修改于 2026/12/24
 
 sniffer:
@@ -64,15 +64,14 @@ proxy-groups:
       - 🇺🇲 美国备用
       - DIRECT
 
-  # Emby 专线观影（优先匹配 ^Emby- 专线节点）
+  # Emby 观影（香港大流量/主力、日本、美西；中转节点已隐藏至底层 🗄️ Emby中转备用）
   - name: 📺 Emby观影
     type: select
-    include-all: true
-    filter: (?i)^Emby-
     proxies:
       - 📦 大流量
-      - 🇺🇲 美国备用
       - 🇭🇰 香港主力
+      - 🇯🇵 日本节点
+      - 🇺🇲 美国备用
 
   # 游戏平台与主机网段（保留原名以兼容 AX6000 mixin.yaml；抖动时可切香港主力或隔离兜底）
   - name: 🎮 游戏平台
@@ -114,7 +113,7 @@ proxy-groups:
       - 🌐 日常海外
       - DIRECT
 
-  # === 2. 底层节点池（5 个可见区域池 + 1 个隐藏大流量池，全 RE2 正则无回溯）===
+  # === 2. 底层节点池（5 个可见区域池 + 2 个隐藏池，全 RE2 正则无回溯）===
 
   # 香港干净主力（Po0-HK-Clean）
   - name: 🇭🇰 香港主力
@@ -170,6 +169,13 @@ proxy-groups:
     include-all: true
     filter: (?i)港|HK
     exclude-filter: (?i)Clean|BageVM|Emby|JP|日本|TW|台
+
+  # Emby 中转备用（隐藏组：保留 Emby-Po0 / Emby-Po0-RFC / Emby-bagevm 作冷备，零后台测速；需恢复时挂回 📺 Emby观影 即可）
+  - name: 🗄️ Emby中转备用
+    hidden: true
+    type: select
+    include-all: true
+    filter: (?i)^Emby-
 
 rule-providers:
   # --- 基础与直连 (.mrs) ---
